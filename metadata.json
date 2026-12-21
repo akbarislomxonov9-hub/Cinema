@@ -1,0 +1,6 @@
+{
+  "name": "Bowl Room",
+  "description": "An interactive walk through Bowl Room, an indoor skate shop with live switches, smooth room-to-room transitions, product pins, and a custom setup builder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

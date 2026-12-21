@@ -1,0 +1,295 @@
+# Bowl Room: an interactive walk through an indoor skate shop
+
+Build a full-screen, single-page interactive tour of a fictional indoor skate shop, **Bowl Room**: a concrete and plywood warehouse with a deck wall, a workbench, a mini ramp and a concrete bowl. It opens on a photoreal isometric dollhouse of the shop with the roof off. Five switches change it live (floodlights, neon sign, street lamps, fresh decks, shutter). One click on a room drops the building's roof on, swoops to the street and walks the visitor in at eye level. From there they walk between five stops with W/S or the scroll wheel, look around by dragging or with A/D, tap dots on real products to build a setup, follow themselves on a minimap, or lift up into a top-down plan. Nothing on the page scrolls: it is one fixed canvas with interface on top. One HTML file, inline CSS and JS, no framework. The only external script is mp4box.js 0.5.2, loaded inside a worker to read video frames. Recreate it exactly as specified.
+
+## 1. Fonts
+
+| Role | Font | Settings |
+|---|---|---|
+| Display: logo, headings, card titles, loader (`.d`) | **Archivo** variable (width 62–125, weight 100–900) | weight 900, `font-stretch: 65%`, uppercase, line-height .9, letter-spacing -.005em |
+| Labels: tabs, chips, tags, buttons, box button (`.l`) | **Archivo** | weight 800, `font-stretch: 92%`, sentence case |
+| Body: paragraphs, switch labels, hint, list rows | **Figtree** variable (300–900) | weight 500, 16px/1.35 on body |
+
+Google Fonts stylesheet: `https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Figtree:wght@300..900&display=swap`
+Latin font files (the standalone embeds them as base64): `https://fonts.gstatic.com/s/archivo/v25/k3kQo8UDI-1M0wlSfdnoLmvDIaI.woff2` and `https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DaRvzig.woff2`
+
+## 2. Colours
+
+| Token | Value | Use |
+|---|---|---|
+| `--cream` | `#F5F4EE` | text on photos, tags, setup panel, knobs that are off, dots, minimap cone |
+| `--butter` | `#D8F23C` | acid yellow-green: count badge, knob of a switch that is on, minimap dot outline |
+| `--paper` | `#E8E5DB` | page background, loader, minimap background |
+| `--cocoa` | `#18191B` | near-black: headings on the pale page, active tab and chip, tracks of switches that are on, buttons |
+| `--ink` | `#000` | body text, button hover |
+| `--line` | `rgba(24,25,27,.2)` | hairlines between rows |
+
+Cards use `rgba(245,244,238,.95)`. Tint hover is `rgba(24,25,27,.1)`. The switch track when off is `rgba(24,25,27,.22)`. There is no dark gradient, scrim or text shadow anywhere: text sits straight on the photos.
+
+## 3. Units
+
+Every interface size is `calc(N * var(--u))`, N in design pixels at 1440 × 800. `--u: clamp(.86px, min(100vw/1440, 100vh/800), 1.35px)`. At 820px and narrower `--u: clamp(.9px, 100vw/400, 1.3px)`. UI easing everywhere: `cubic-bezier(.2,.7,.2,1)`. Cards have a 16u radius; every pill is 99px.
+
+## 4. Assets (use these exact URLs)
+
+Photos are loaded through a resizer: `https://images.higgs.ai/?default=1&output=webp&url=<encodeURIComponent(photo URL)>&w=3072&q=86` (w=1920 when the shorter screen side is under 700px). Both hosts send open CORS headers, so the pictures can be WebGL textures and the clips can be fetched.
+
+### 4.1 Photos
+
+There are seven places ("nodes"), numbered 0 to 6. Every switch photo is pixel-aligned with its own base photo, so they can be blended.
+
+
+**Node 0: Plan** (16:9 model shot on a plain pale warm grey backdrop)
+
+| State | URL |
+|---|---|
+| Base (everything on) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044141_ed7bfc65-5954-421a-bc50-8860ff7ae455.png |
+
+**Node 1: Skate shop** (16:9 model shot on a plain pale warm grey backdrop)
+
+| State | URL |
+|---|---|
+| Base (everything on) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_043926_7216fe74-91e9-4d1b-8f9a-d693889fe682.f482e543dda363ff133250483009d3388c56644bd115280b905885d9096ceff9.png |
+| Floodlights off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044145_f1fc9544-ea25-4360-8e44-edd37b434f88.4b2a554d7cc12f397c5812a90dcefc9c795018ee6917a7c6cc60b761eb26660c.png |
+| Neon sign off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044145_9de6230c-659b-4203-9916-ff0fa84d3fde.cf58d6acbaf4c9d9f4d1070593e8b3d92d8f5dc506f38c03c9413232ad7825f4.png |
+| Street lamps off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044237_b7f1fefb-4145-4bff-a32f-1b93ce5c5502.28510f5c100da932856b817b093dcb74be24f42a8b3a8a4130af55e4bd3d4505.png |
+| Decks and shoes gone | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044253_a8bfb784-8dd8-49ae-b41b-5ff939049c91.6877027562d1d37a509ef8ced93a46e5051f884a32b377075bee2739c2c6d030.png |
+| Shutter closed | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044309_33f44cc1-eecf-4e4b-ab63-f91c37139ae1.7e2feb4176129822728a6e28bdb7baa347ccc18470be061df0e25dd61d579467.png |
+| Floodlights off AND decks gone / shutter closed | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044537_6a241019-24cb-4b82-a9be-b9003e9bf3b9.c22ffd2db3b7f74be69fed418b92123eec2c5dc179722c4172366a65155c0a0e.png |
+
+**Node 2: Street** (ultra-wide 21:9 eye-level photo, 3840 × 1648)
+
+| State | URL |
+|---|---|
+| Base (everything on) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_043930_555e99a6-f731-4236-844e-769a94edcb08.png |
+| Floodlights off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044316_a3e4a779-f4ec-4715-adff-bcee3fc39d6a.9b572b1614b464d2aa5c2a241bb08df3deef7b4f4134e0b336f1d5ddbeb7fee5.png |
+| Street lamps off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044311_bcb6d24a-3eec-4af3-885f-d5d763e464ca.9f885d024f011a0947c3bc4afdd81580d8b4e144271164b826334ba9579967ad.png |
+| Shutter closed | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044314_77e457a1-7a36-4584-aed6-a7159d42005e.b6667f21deb6f736050034d6b1dba8e50ae00e85ef5870b115e5f53a2207494d.png |
+| Floodlights off AND decks gone / shutter closed | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044552_f66013f6-1c1b-4272-8ab7-ad6a5a223728.e891df83b3929b4b598c978a0483bec27585bec0e799b66a4b24c8eb20fc62f6.png |
+
+**Node 3: Deck wall** (ultra-wide 21:9 eye-level photo, 3840 × 1648)
+
+| State | URL |
+|---|---|
+| Base (everything on) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_043929_03c8fcb7-2d3e-47a8-b8f2-83e63b4de132.png |
+| Floodlights off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044313_77db4135-bc13-4987-ad12-05fbd8ee1274.aed97de95cef5b6ff805e217fc5192c93e12e7f95265ab8a52fd141e530ba9ac.png |
+| Decks and shoes gone | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044340_e0a3208c-52c1-488a-b05a-14fa68695a52.8d220686f443950329c8250d064a9cef118e50cfaa95ec9d04eabd97ee36b948.png |
+| Floodlights off AND decks gone / shutter closed | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_045159_bc9872cf-9143-40a1-b2c8-8146166cc929.4b2a4003eb9af9d26fb458835aed02feba8311e128d37c975a8e310495f42395.png |
+
+**Node 4: Workbench** (ultra-wide 21:9 eye-level photo, 3840 × 1648)
+
+| State | URL |
+|---|---|
+| Base (everything on) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_043928_48ea3e4d-99b9-42dc-950e-ee60c2ce7f3e.png |
+| Floodlights off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044407_b5ec977b-6f0d-45da-b406-90a9c9620823.e2093093c206f1f231c3eae66fdb13c6283d1a6626463062566609ae43d2970f.png |
+
+**Node 5: Mini ramp** (ultra-wide 21:9 eye-level photo, 3840 × 1648)
+
+| State | URL |
+|---|---|
+| Base (everything on) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_043929_31288735-0b00-4550-a684-dfa068b67105.png |
+| Floodlights off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044409_a988c318-712d-43ad-bbaf-3b2e43419af8.b35371ae390418b623bd39593021bc305a7867a5910eeedc9cd926eb326725da.png |
+| Neon sign off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044412_afc3fff6-79e5-4f7d-bd6d-9c903e5cf66e.4a83bb5f1579dbabb7596ca850b90d33a3ccff2f5556d52a4bb3e4227b05f7f2.png |
+
+**Node 6: Bowl** (ultra-wide 21:9 eye-level photo, 3840 × 1648)
+
+| State | URL |
+|---|---|
+| Base (everything on) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_043931_05dcf0c4-49c8-4cbf-b220-06033080ae1d.png |
+| Floodlights off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044415_d10a129c-c21a-4384-a1b6-fcdebd6f918e.fa5d10fbb519b81b92a64ae37dbe1542a5476c9588d5fdab49741c35b0869071.png |
+| Neon sign off | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044419_9d4a3f99-cf41-4535-ae7d-6f83496a9057.eb5c412d22c1451e8d0e8099c8fa28e3a353356daa83985afda7c7265f511535.png |
+
+### 4.2 Walk clips
+
+Six H.264 clips, 1920 × 1080, 25 fps, 130 frames, no sound. Clip i joins node i to node i+1: its first frame is node i and its last frame is node i+1. Played backwards it walks back.
+
+| Clip | What happens | URL |
+|---|---|---|
+| 0 | Plan to 3D view: the camera starts straight above the roofless model, then tilts and lowers to the three-quarter view | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044538_571b95b5-498e-4aad-b380-d83f412dcd64.mp4 |
+| 1 | 3D view to street: the concrete parapet and corrugated steel roof come down like a lid and land on the model, the camera swoops to street level, trees and brick buildings slide in, it stops square to the open shutter under the BOWL ROOM sign | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044145_89e57d93-e187-495c-9dac-fd10f01bc2e9.mp4 |
+| 2 | Street to deck wall: glides through the open shutter past the ledge and rail and stops facing the plywood counter and the wall of decks | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044146_b82cb273-2328-4aec-923b-e9c1dd82819f.mp4 |
+| 3 | Deck wall to workbench: turns left through the wide doorway and stops at the workbench and pegboard | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044147_d02cb97e-0536-4845-af5b-c5cd17193fde.mp4 |
+| 4 | Workbench to mini ramp: turns right past the sticker-covered vending machine, through the doorway, and stops side-on to the plywood ramp | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044146_ce0b37f5-d85d-4c7b-b629-f27f77206e37.mp4 |
+| 5 | Mini ramp to bowl: turns right through the wide doorway and stops at the edge of the concrete bowl under the neon crown | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261221_044145_6f519422-0f9f-4d08-a328-fe78b4c398aa.mp4 |
+
+Playback tables (17 evenly spaced points, linear between them) that even out each clip so it never sits still at its end. Input is progress along the hop, output is the fraction of the clip's frames:
+
+| Clip | Table |
+|---|---|
+| 0 | 0.0, 0.0635, 0.122, 0.1782, 0.2325, 0.2859, 0.3392, 0.3923, 0.4457, 0.4994, 0.5546, 0.6109, 0.6688, 0.7306, 0.7972, 0.8766, 1.0 |
+| 1 | 0.0, 0.0829, 0.1514, 0.2107, 0.263, 0.3124, 0.3608, 0.4093, 0.4578, 0.5063, 0.556, 0.6075, 0.6604, 0.7144, 0.7724, 0.8404, 1.0 |
+| 2 | 0.0, 0.0569, 0.1114, 0.1638, 0.2148, 0.2652, 0.3155, 0.3661, 0.4182, 0.4733, 0.5318, 0.5915, 0.6532, 0.718, 0.7877, 0.8682, 1.0 |
+| 3 | 0.0, 0.0647, 0.1269, 0.188, 0.2489, 0.3101, 0.3706, 0.4298, 0.4879, 0.5452, 0.6024, 0.6591, 0.7158, 0.7736, 0.8344, 0.9015, 1.0 |
+| 4 | 0.0, 0.0644, 0.1223, 0.1775, 0.2315, 0.2848, 0.3374, 0.3893, 0.4405, 0.491, 0.542, 0.5947, 0.652, 0.7164, 0.7857, 0.8641, 1.0 |
+| 5 | 0.0, 0.0666, 0.127, 0.1847, 0.2414, 0.2973, 0.3523, 0.407, 0.4618, 0.5168, 0.5714, 0.6249, 0.6786, 0.7344, 0.7963, 0.8747, 1.0 |
+
+Library (worker only): `https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js`
+
+## 5. Layers, back to front
+
+1. `canvas` fixed, full viewport, `touch-action: none`, cursor grab / grabbing.
+2. Pins (z 4; an open pin goes to 8).
+3. Interface (z 5), the setup panel (z 12), the loader (z 30).
+
+`body.walk` is set whenever the position is above 1.3. It turns the logo, heading and text cream (no shadow, no shade behind them) and shows the minimap.
+
+## 6. Interface (positions in u)
+
+- **Logo** "Bowl Room": left 40, top 26, size 34, stretch 72%. Click returns to the 3D view.
+- **View tabs** (centred, top 22, height 44, 4 padding, cream card pill): "3D view", "Walk", "Plan". Size 14.5, padding 0 22. The active one is near-black with cream text. Walk goes to the last room visited, the street at first.
+- **Setup button** (right 40, top 22, height 44, near-black pill, cream text): "Your setup" and a 28 round acid yellow-green badge with near-black text, with the count in tabular numerals. The badge pops to 1.35 and back over .45s on each add.
+- **Heading** (left 40, top 96, width 330): an h1 at size 74 and a paragraph at 17.5/1.32, max 275 wide, 12 below. While walking it moves to the lower left, its bottom edge at `142 + 42 × (number of visible switches)`, so it sits directly above the switch panel. When the place changes, the heading and then the paragraph (.07s later) come in from .35em lower, blur 6px and opacity 0, over .6s.
+- **Switch panel** (left 40, bottom 104, width 228, padding 8 16, cream card): rows 42 high, Figtree 600 at 15.5, hairlines between them, each a `role="switch"` button with a 40 × 23 track and a 17 knob that slides 17 over .35s. On: near-black track, acid yellow-green knob. Off: pale grey track, cream knob. Only the switches that affect the current place are shown. The plan has none.
+- **Room chips** (centred, bottom 28, cream pill, 5 padding, 6 gap): "Street", "Deck wall", "Workbench", "Mini ramp", "Bowl". Height 40, padding 0 20, size 14.5; the current one is near-black with cream text.
+- **Hint** (centred, bottom 92, `rgba(24,25,27,.78)` pill, cream text 14.5): a cream key cap "WASD" then "to walk. Drag to look around." Shown while walking until the visitor has dragged or used keys or the wheel three times. If a clip is not decoded yet it reads "Opening the way 43%" without the key cap.
+- **Minimap** (right 40, top 84, width 248, ratio 3:2, 16 radius): the plan photo at w=900, cropped to the rectangle x 0.133, y 0.065, width 0.734, height 0.87 of the picture. On top, an SVG (viewBox 300 × 200) with a near-black dot (radius 8.5, acid yellow-green 3.5 outline) and a cream 82% view cone (`M0 0 L-26 -46 A53 53 0 0 1 26 -46Z`). Clicking it opens the plan.
+- **Loader**: full-screen paper colour with "Bowl Room" at `clamp(44px,9vw,130px)`, filled left to right from 16% near-black to solid near-black as it loads, then wiped upward (`clip-path: inset(0 0 100% 0)`, .7s, `cubic-bezier(.7,0,.2,1)`). It leaves as soon as the 3D photo and the fonts are ready; everything else loads behind.
+
+## 7. Copy
+
+| Node | Heading | Paragraph | Switches |
+|---|---|---|---|
+| 0 Plan | The plan | One shutter, four rooms. Pick a room and walk in. | none |
+| 1 Skate shop | Skate shop | Roof off, wax on. Flip a switch, or pick a room and walk in. | Floodlights, Neon sign, Street lamps, Fresh decks, Shutter |
+| 2 Street | Street | Shutter up at ten, lights out when the last one leaves. | Floodlights, Street lamps, Shutter |
+| 3 Deck wall | Deck wall | Two hundred decks, one bowl. Tap a dot to build your setup. | Floodlights, Fresh decks |
+| 4 Workbench | Workbench | Every board is built here, by hand, while you wait. | Floodlights |
+| 5 Mini ramp | Mini ramp | Four feet of birch ply. Resurfaced every spring. | Floodlights, Neon sign |
+| 6 Bowl | Bowl | Poured in one go, polished by ten years of wheels. | Floodlights, Neon sign |
+
+### Pins
+
+Positions are fractions of the 16:9 frame (0,0 top left; 1,1 bottom right). Values outside 0–1 sit in the wider part of the photo and appear when the visitor looks around.
+
+| Node | Type | x, y | Title | Text | Price |
+|---|---|---|---|---|---|
+| Plan | room tag | 0.480, 0.830 | Street | walks to that room | |
+| Plan | room tag | 0.600, 0.570 | Deck wall | walks to that room | |
+| Plan | room tag | 0.340, 0.570 | Workbench | walks to that room | |
+| Plan | room tag | 0.370, 0.240 | Mini ramp | walks to that room | |
+| Plan | room tag | 0.600, 0.250 | Bowl | walks to that room | |
+| Skate shop | room tag | 0.400, 0.800 | Street | walks to that room | |
+| Skate shop | room tag | 0.545, 0.590 | Deck wall | walks to that room | |
+| Skate shop | room tag | 0.335, 0.560 | Workbench | walks to that room | |
+| Skate shop | room tag | 0.435, 0.385 | Mini ramp | walks to that room | |
+| Skate shop | room tag | 0.640, 0.460 | Bowl | walks to that room | |
+| Street | room tag | 0.500, 0.587 | Deck wall | walks to that room | |
+| Street | dot | 0.500, 0.347 | Open till late | Tuesday to Sunday, 10:00 to 22:00. Bowl sessions run on the hour. |  |
+| Street | dot | 0.950, 0.762 | Wax the kerb | The bench outside has been ground smooth since 2014. Cone moves on request. |  |
+| Deck wall | dot | 0.307, 0.326 | Drip deck 8.25 | Seven-ply maple, medium concave, printed in small runs. | €65.00 |
+| Deck wall | dot | 0.543, 0.331 | Melt deck 8.0 | A narrower shape for flip tricks, with a steeper kick. | €60.00 |
+| Deck wall | dot | 0.836, 0.331 | Court low | Suede toe, vulcanised sole, built to be worn through. | €85.00 |
+| Deck wall | dot | 0.750, 0.560 | Wheels 54 mm | 99a street wheels. Fast on concrete, kind to coping. | €38.00 |
+| Deck wall | dot | 0.150, 0.642 | Shop complete | Ready to roll out of the door. Set up on the workbench. | €120.00 |
+| Deck wall | room tag | 0.050, 0.391 | Workbench | walks to that room | |
+| Workbench | dot | 0.436, 0.593 | Grip job | Laid flat, filed at the edge, cut clean. Ten minutes, no bubbles. |  |
+| Workbench | dot | 0.200, 0.620 | Trucks 139 | Hollow kingpin, forged baseplate, set to your weight. | €52.00 |
+| Workbench | dot | 0.564, 0.647 | Bearings | Eight sealed steel bearings, cleaned and oiled before they go in. | €22.00 |
+| Workbench | dot | 0.671, 0.598 | Grip tape | One sheet, coarse grit, black. | €9.00 |
+| Workbench | dot | 0.879, 0.413 | Cold can | From the sticker fridge. One sticker per can, house rule. | €2.50 |
+| Workbench | room tag | 0.929, 0.118 | Mini ramp | walks to that room | |
+| Mini ramp | dot | 0.500, 0.631 | 1.2 m tall | Five metres wide, steel coping on both sides, mellow enough to learn on. |  |
+| Mini ramp | dot | -0.007, 0.587 | Loaner boards | Three boards by the wall for anyone who came without one. |  |
+| Mini ramp | dot | -0.093, 0.723 | Helmet | Certified, vented and required below sixteen. | €45.00 |
+| Mini ramp | room tag | 0.969, 0.565 | Bowl | walks to that room | |
+| Bowl | dot | 0.500, 0.718 | 2.4 m deep end | A kidney bowl with a shallow end at 1.5 m and steel coping all the way round. |  |
+| Bowl | dot | 0.500, 0.347 | The crown | Lit whenever the bowl is open. Off means the floor is drying. |  |
+| Bowl | dot | 0.971, 0.358 | Pad set | Knee, elbow and wrist. Sold as a set. | €55.00 |
+| Bowl | dot | -0.093, 0.707 | Bowl session | One hour in the bowl, twelve skaters at most. | €8.00 |
+
+- **Room tag**: cream pill, height 32, padding 0 14, near-black text 13.5, shadow `0 3px 14px rgba(0,0,0,.22)`; hover inverts to near-black.
+- **Dot**: 44px hit area, a 26 cream circle with a 4.5-radius near-black centre, shadow `0 2px 12px rgba(0,0,0,.45)`, scales to 1.22 on hover and when open.
+- **Pop card**: 268 wide, padding 18 20, shadow `0 10px 34px rgba(0,0,0,.28)`; title 31 (stretch 69%), text 15.5/1.32, then a row with the price (Archivo 800, 22) and an "Add to setup" near-black pill. It opens from the dot's corner (scale .92 to 1 over .35s), up and to the right by default, to the left when the dot is past 62% of the width, downward when the dot is in the top 36%. One card open at a time; clicking the scene, walking or Escape closes it.
+- Pins only show once the view has settled, and follow the photo as it pans.
+- The button says "Added" for .9s after a click. When the Fresh decks switch is off, every button is disabled and reads "Restock Friday".
+
+### Setup panel
+
+Right 40, top 78, width 340, padding 22 24 24, solid cream, shadow `0 14px 44px rgba(0,0,0,.28)`; slides down 10px over .4s.
+- Empty: "Still empty." / "Walk to the deck wall and tap a dot on anything that looks good." / button "Go to the deck wall" (closes the panel and walks there).
+- With items: "Your setup", rows 50 high with name, − quantity +, line total; a "Total" row in Archivo 800 at 19; button "Build it for Saturday".
+- After that button: "See you at the bowl." / "Your setup is on the workbench, gripped and ready by Saturday. This is a demo, so nothing was ordered." and the setup empties.
+
+## 8. The scene (WebGL 1, one full-screen triangle)
+
+### 8.1 Coordinates
+
+Everything is measured in a 16:9 frame, the same frame the clips use. Nodes 0 and 1 fill it exactly. The wide room photos contain it as a centred crop: x from .15 to .85 and y from .04126 to .95876 of the photo. So a photo's centre crop and the film's end frame line up, and the extra photo at the sides is what you see when you look around.
+
+- Frame width on screen: cover (`max(W, H × 16/9)`). The plan is drawn at 90% of cover. On tall or narrow windows nodes 0 and 1 shrink so the whole model fits: `min(cover, W / .66)` up to 820px wide, `W / .8` above.
+- On desktop the model views are shifted right to clear the interface: the camera centre moves by −.045 of the frame at node 1 and −.05 at node 0, easing to 0 at node 2.
+- Outside the frame, the edge colour is stretched and blended to rgb(.91, .898, .86) over .14 of a frame, so the backdrop never ends.
+
+### 8.2 Combining the switches
+
+Each switch has a weight from 0 (on, the default) to 1 (off) that eases toward its target (rate 7 per second in, 9 out). For each pixel, with b = base:
+
+1. Start with q = b.
+2. **Fresh decks** and **Shutter** replace pixels: q mixes to that photo by its weight. The shutter applies only inside a rectangle (edges feathered by .006) and the decks only outside it. On the 3D view the rectangle is x .325–.475, y .64–.815 of the photo; on the street photo it is x .295–.72, y .33–.835.
+3. **Floodlights**: q mixes to the floodlights-off photo. Where decks or shutter were replaced, it mixes to the "floodlights off and decks gone / shutter closed" photo instead. Skipping this leaves ghosts of the decks.
+4. **Neon sign** and **Street lamps** multiply: q × (photo + .012) / (b + .012), blended by weight. So they work in any combination with the rest. Inside the shutter rectangle the multiply fades out with the shutter's weight, otherwise the closed shutter picks up speckles.
+
+### 8.3 Film
+
+- Each clip is fetched and demuxed with mp4box in a worker, decoded with `VideoDecoder`, drawn at 1600 × 900 (1120 × 630 on small screens) and kept as JPEG blobs at quality .87. Two workers at a time, in the order 1, 2, 3, 4, 5, 0; a clip that is needed jumps the queue. Map frames by sorted timestamp.
+- Around the playhead, `createImageBitmap` prepares 7 frames ahead in the direction of travel (cache of 40). Six reusable textures hold the latest frames so each is uploaded once.
+- Each clip repeats one frame per second. Leave these frame numbers out of the sequence or the walk hitches: clip 0: 24, 49, 74, 99, 129; clip 1: 24, 49, 74, 99, 129; clip 2: 24, 49, 74, 99, 129; clip 3: 24, 49, 74, 99, 129; clip 4: 24, 49, 74, 99, 129; clip 5: 24, 49, 74, 99, 129.
+- The frame position is fractional: the two neighbouring frames are mixed, which keeps slow walking smooth at 120 Hz.
+- If Lights is off while walking, the film gets a colour transform fitted to the floodlights-off photos, new = M × colour + offset with M columns (0.591,-0.094,0.078,0.121,0.859,-0.111,-0.079,-0.035,0.840) and offset (-0.048,-0.005,0.023) (dim, slightly cool; strongly yellow-orange pixels, red minus blue above about .6, are left alone so the neon keeps glowing), fading in as you reach the street, so the dark follows you from room to room.
+- On arrival the film hands over to the sharp photo over .2s. They show the same picture, so it only looks like focus settling.
+- Photos are uploaded one at a time and only while standing still.
+
+## 9. Movement
+
+The position is one number from 0 (plan) to 6 (bowl); whole numbers are the stops.
+
+- **Going to a place** (tag, chip, tab, minimap, logo): first the look and the switches ease back (up to .45s), then the position moves with a soft start and stop, `mix(quadratic in-out, smoothstep, .55)`. One hop takes 3.5s; longer trips take `min(6.5, 2.1 × hops + .9)` seconds and pass through every room on the way.
+- **W / Up and S / Down**: walk forward and back while held, easing to .34 stops per second. Released, the speed decays at rate 5, and within .16 of a stop you glide into it.
+- **Wheel**: adds to the speed (`deltaY × .0011`, capped at .42). Walking starts from the 3D view too.
+- **A / D, Left / Right**: look left and right at .42 frame widths per second.
+- **Drag**: looks around 1.15 times the drag distance, limited to the edges of the photo, with an ease of rate 7. On the model views a drag tilts the picture slightly and springs back.
+- **Mouse**: a small parallax of 1.2% horizontally and .8% vertically when settled.
+- **Escape**: closes the box, then an open card, then returns to the 3D view.
+- Passing between the street and the deck wall switches Shutter back on (open), so nobody walks through a closed shutter.
+- If a needed clip is still decoding, wait and show the hint percentage.
+
+Minimap path (position, x, y on the plan photo, heading in degrees, 0 = up), interpolated; looking around adds `look × 110` degrees:
+
+| Position | x | y | Heading |
+|---|---|---|---|
+| 1.3 | 0.48 | 0.97 | 0 |
+| 2 | 0.48 | 0.9 | 0 |
+| 2.5 | 0.48 | 0.78 | 0 |
+| 3 | 0.58 | 0.65 | 0 |
+| 3.5 | 0.47 | 0.61 | -70 |
+| 4 | 0.42 | 0.58 | -90 |
+| 4.5 | 0.4 | 0.45 | -20 |
+| 5 | 0.37 | 0.36 | 0 |
+| 5.5 | 0.47 | 0.34 | 80 |
+| 6 | 0.6 | 0.33 | 0 |
+
+Draw only when something changed. Canvas resolution is CSS size × `min(devicePixelRatio, 1.5)`, or 2 on small screens.
+
+## 10. Phones (820px and narrower)
+
+- Logo 24px at 16, 18. Box button right 12, top 10, height 40. Tabs at left 12, top 60, height 42. Minimap at the right, top 60, 132 wide, 12px radius.
+- Heading stays at the top (left 16, top 118) in every view: 46px, paragraph 15px, max 230px. No shade on phones either.
+- Chips become separate 44px cream pills in a row that scrolls sideways at the bottom edge, with the current one scrolled to the middle. The switches become a second scrolling row of 44px pills above it, label and switch side by side.
+- The hint reads "Drag to look around".
+- Tapping a dot pans the photo to centre that item, and its card opens centred above it. Quantity buttons are 40px. The setup panel spans the width with 12px margins.
+- Respect `env(safe-area-inset-bottom)`.
+
+## 11. Fallbacks and accessibility
+
+- Without `VideoDecoder` or `OffscreenCanvas`, or with `prefers-reduced-motion: reduce`, no clips are loaded and the view cuts straight to the chosen photo. Every switch, pin and the box still work.
+- Switches use `role="switch"` and `aria-checked`, tabs `aria-pressed`, chips `aria-current`; the heading is `aria-live="polite"`; focus ring is 2.5px near-black, offset 3px.
+
+## 12. Acceptance checks
+
+- Turn any mix of the five switches off in the 3D view: no ghost decks, no colour fringes, no speckles on the closed shutter, and the neon crown still glows in the dark if it is on.
+- Click "Bowl" from the 3D view: the roof lands, the camera goes through the shutter, and passes the deck wall, workbench and mini ramp without a cut.
+- At the deck wall, drag right: the complete board by the doorway comes into view with its own dot.
+- Switch Fresh decks off, open a deck card: the button reads "Restock Friday".
+- Hold W from the street: you walk the whole route and the minimap dot follows.
+- No dark gradient or shadow behind any text.
+- No scrollbars or sideways overflow at any size.
